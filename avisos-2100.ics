@@ -1,0 +1,132 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Entreno//Avisos//ES
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Entreno
+BEGIN:VEVENT
+UID:entreno-aviso-0@entreno.app
+DTSTAMP:20261207T160000Z
+DTSTART:20261213T210000
+DTEND:20261213T211000
+RRULE:FREQ=WEEKLY;BYDAY=SU
+SUMMARY:Entreno: prepara lo de mañana (Torso A)
+DESCRIPTION:Para mañana (lunes\, Torso A):\n• Desayuno para llevar (por 
+ ejemplo\, avena trasnochada en un frasco)\n• Colación de media mañana\
+ n• Once pre-entreno\n• Bolso del gym: ropa\, zapatillas\, toalla y bot
+ ella de agua\n• Saca del congelador la proteína de la cena\n• Exporta
+  el respaldo semanal de la app
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Prepara lo de mañana: Torso A
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:entreno-aviso-1@entreno.app
+DTSTAMP:20261207T160000Z
+DTSTART:20261207T210000
+DTEND:20261207T211000
+RRULE:FREQ=WEEKLY;BYDAY=MO
+SUMMARY:Entreno: prepara lo de mañana (Pierna A)
+DESCRIPTION:Para mañana (martes\, Pierna A):\n• Desayuno para llevar (po
+ r ejemplo\, avena trasnochada en un frasco)\n• Colación de media mañan
+ a\n• Once pre-entreno\n• Bolso del gym: ropa\, zapatillas\, toalla y b
+ otella de agua\n• Saca del congelador la proteína de la cena
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Prepara lo de mañana: Pierna A
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:entreno-aviso-2@entreno.app
+DTSTAMP:20261207T160000Z
+DTSTART:20261208T210000
+DTEND:20261208T211000
+RRULE:FREQ=WEEKLY;BYDAY=TU
+SUMMARY:Entreno: prepara lo de mañana (descanso o cardio y core)
+DESCRIPTION:Para mañana (miércoles\, descanso o cardio y core):\n• Desa
+ yuno para llevar (por ejemplo\, avena trasnochada en un frasco)\n• Colac
+ ión de media mañana\n• Once pre-entreno\n• Si toca cardio y core: bo
+ lso del gym\n• Saca del congelador la proteína de la cena
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Prepara lo de mañana: descanso o cardio y core
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:entreno-aviso-3@entreno.app
+DTSTAMP:20261207T160000Z
+DTSTART:20261209T210000
+DTEND:20261209T211000
+RRULE:FREQ=WEEKLY;BYDAY=WE
+SUMMARY:Entreno: prepara lo de mañana (Torso B)
+DESCRIPTION:Para mañana (jueves\, Torso B):\n• Desayuno para llevar (por
+  ejemplo\, avena trasnochada en un frasco)\n• Colación de media mañana
+ \n• Once pre-entreno\n• Bolso del gym: ropa\, zapatillas\, toalla y bo
+ tella de agua\n• Saca del congelador la proteína de la cena
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Prepara lo de mañana: Torso B
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:entreno-aviso-4@entreno.app
+DTSTAMP:20261207T160000Z
+DTSTART:20261210T210000
+DTEND:20261210T211000
+RRULE:FREQ=WEEKLY;BYDAY=TH
+SUMMARY:Entreno: prepara lo de mañana (Pierna B)
+DESCRIPTION:Para mañana (viernes\, Pierna B):\n• Desayuno para llevar (p
+ or ejemplo\, avena trasnochada en un frasco)\n• Colación de media maña
+ na\n• Once pre-entreno\n• Bolso del gym: ropa\, zapatillas\, toalla y 
+ botella de agua\n• Saca del congelador la proteína de la cena
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Prepara lo de mañana: Pierna B
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:entreno-aviso-5@entreno.app
+DTSTAMP:20261207T160000Z
+DTSTART:20261211T210000
+DTEND:20261211T211000
+RRULE:FREQ=WEEKLY;BYDAY=FR
+SUMMARY:Entreno: prepara lo de mañana (hombros y brazos o descanso)
+DESCRIPTION:Para mañana (sábado\, hombros y brazos o descanso):\n• Saca
+  del congelador la proteína del almuerzo y la cena\n• Si entrenas: once
+  pre-entreno y bolso del gym
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Prepara lo de mañana: hombros y brazos o descanso
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:entreno-aviso-6@entreno.app
+DTSTAMP:20261207T160000Z
+DTSTART:20261212T210000
+DTEND:20261212T211000
+RRULE:FREQ=WEEKLY;BYDAY=SA
+SUMMARY:Entreno: prepara lo de mañana (descanso)
+DESCRIPTION:Para mañana (domingo\, descanso):\n• Saca del congelador la 
+ proteína del almuerzo y la cena\n• Revisa qué falta de la lista del su
+ permercado
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Prepara lo de mañana: descanso
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+END:VCALENDAR
