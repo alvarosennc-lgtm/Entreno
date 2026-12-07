@@ -5,7 +5,7 @@ CALSCALE:GREGORIAN
 METHOD:PUBLISH
 X-WR-CALNAME:Entreno
 BEGIN:VEVENT
-UID:entreno-aviso-0@entreno.app
+UID:entreno-a-aviso-0@entreno.app
 DTSTAMP:20261207T160000Z
 DTSTART:20261213T213000
 DTEND:20261213T214000
@@ -24,7 +24,7 @@ TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:entreno-aviso-1@entreno.app
+UID:entreno-a-aviso-1@entreno.app
 DTSTAMP:20261207T160000Z
 DTSTART:20261207T213000
 DTEND:20261207T214000
@@ -42,25 +42,25 @@ TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:entreno-aviso-2@entreno.app
+UID:entreno-a-aviso-2@entreno.app
 DTSTAMP:20261207T160000Z
 DTSTART:20261208T213000
 DTEND:20261208T214000
 RRULE:FREQ=WEEKLY;BYDAY=TU
-SUMMARY:Entreno: prepara lo de mañana (descanso o cardio y core)
-DESCRIPTION:Para mañana (miércoles\, descanso o cardio y core):\n• Desa
+SUMMARY:Entreno: prepara lo de mañana (Cardio y core (opcional))
+DESCRIPTION:Para mañana (miércoles\, Cardio y core (opcional)):\n• Desa
  yuno para llevar (por ejemplo\, avena trasnochada en un frasco)\n• Colac
- ión de media mañana\n• Once pre-entreno\n• Si toca cardio y core: bo
- lso del gym\n• Saca del congelador la proteína de la cena
+ ión de media mañana\n• Once pre-entreno\n• Si vas a entrenar: bolso 
+ del gym\n• Saca del congelador la proteína de la cena
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Prepara lo de mañana: descanso o cardio y core
+DESCRIPTION:Prepara lo de mañana: Cardio y core (opcional)
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:entreno-aviso-3@entreno.app
+UID:entreno-a-aviso-3@entreno.app
 DTSTAMP:20261207T160000Z
 DTSTART:20261209T213000
 DTEND:20261209T214000
@@ -78,7 +78,7 @@ TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:entreno-aviso-4@entreno.app
+UID:entreno-a-aviso-4@entreno.app
 DTSTAMP:20261207T160000Z
 DTSTART:20261210T213000
 DTEND:20261210T214000
@@ -96,24 +96,24 @@ TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:entreno-aviso-5@entreno.app
+UID:entreno-a-aviso-5@entreno.app
 DTSTAMP:20261207T160000Z
 DTSTART:20261211T213000
 DTEND:20261211T214000
 RRULE:FREQ=WEEKLY;BYDAY=FR
-SUMMARY:Entreno: prepara lo de mañana (hombros y brazos o descanso)
-DESCRIPTION:Para mañana (sábado\, hombros y brazos o descanso):\n• Saca
+SUMMARY:Entreno: prepara lo de mañana (Hombros y brazos (opcional))
+DESCRIPTION:Para mañana (sábado\, Hombros y brazos (opcional)):\n• Saca
   del congelador la proteína del almuerzo y la cena\n• Si entrenas: once
   pre-entreno y bolso del gym
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Prepara lo de mañana: hombros y brazos o descanso
+DESCRIPTION:Prepara lo de mañana: Hombros y brazos (opcional)
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:entreno-aviso-6@entreno.app
+UID:entreno-a-aviso-6@entreno.app
 DTSTAMP:20261207T160000Z
 DTSTART:20261212T213000
 DTEND:20261212T214000

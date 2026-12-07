@@ -1,0 +1,125 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Entreno//Avisos//ES
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Entreno
+BEGIN:VEVENT
+UID:entreno-j-aviso-0@entreno.app
+DTSTAMP:20261207T160000Z
+DTSTART:20261213T210000
+DTEND:20261213T211000
+RRULE:FREQ=WEEKLY;BYDAY=SU
+SUMMARY:Entreno: prepara lo de mañana (Rutina A)
+DESCRIPTION:Para mañana (lunes\, Rutina A):\n• Bolso del gym: ropa\, zap
+ atillas\, toalla y botella de agua\n• Saca del congelador la proteína d
+ el almuerzo y la cena\n• Exporta el respaldo semanal de la app
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Prepara lo de mañana: Rutina A
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:entreno-j-aviso-1@entreno.app
+DTSTAMP:20261207T160000Z
+DTSTART:20261207T210000
+DTEND:20261207T211000
+RRULE:FREQ=WEEKLY;BYDAY=MO
+SUMMARY:Entreno: prepara lo de mañana (Rutina B)
+DESCRIPTION:Para mañana (martes\, Rutina B):\n• Bolso del gym: ropa\, za
+ patillas\, toalla y botella de agua\n• Saca del congelador la proteína 
+ del almuerzo y la cena
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Prepara lo de mañana: Rutina B
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:entreno-j-aviso-2@entreno.app
+DTSTAMP:20261207T160000Z
+DTSTART:20261208T210000
+DTEND:20261208T211000
+RRULE:FREQ=WEEKLY;BYDAY=TU
+SUMMARY:Entreno: prepara lo de mañana (descanso)
+DESCRIPTION:Para mañana (miércoles\, descanso):\n• Saca del congelador 
+ la proteína del almuerzo y la cena\n• Planifica una caminata de 30 minu
+ tos
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Prepara lo de mañana: descanso
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:entreno-j-aviso-3@entreno.app
+DTSTAMP:20261207T160000Z
+DTSTART:20261209T210000
+DTEND:20261209T211000
+RRULE:FREQ=WEEKLY;BYDAY=WE
+SUMMARY:Entreno: prepara lo de mañana (Rutina A)
+DESCRIPTION:Para mañana (jueves\, Rutina A):\n• Bolso del gym: ropa\, za
+ patillas\, toalla y botella de agua\n• Saca del congelador la proteína 
+ del almuerzo y la cena
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Prepara lo de mañana: Rutina A
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:entreno-j-aviso-4@entreno.app
+DTSTAMP:20261207T160000Z
+DTSTART:20261210T210000
+DTEND:20261210T211000
+RRULE:FREQ=WEEKLY;BYDAY=TH
+SUMMARY:Entreno: prepara lo de mañana (Rutina B)
+DESCRIPTION:Para mañana (viernes\, Rutina B):\n• Bolso del gym: ropa\, z
+ apatillas\, toalla y botella de agua\n• Saca del congelador la proteína
+  del almuerzo y la cena
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Prepara lo de mañana: Rutina B
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:entreno-j-aviso-5@entreno.app
+DTSTAMP:20261207T160000Z
+DTSTART:20261211T210000
+DTEND:20261211T211000
+RRULE:FREQ=WEEKLY;BYDAY=FR
+SUMMARY:Entreno: prepara lo de mañana (descanso)
+DESCRIPTION:Para mañana (sábado\, descanso):\n• Saca del congelador la 
+ proteína del almuerzo y la cena\n• Planifica una caminata de 30 minutos
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Prepara lo de mañana: descanso
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:entreno-j-aviso-6@entreno.app
+DTSTAMP:20261207T160000Z
+DTSTART:20261212T210000
+DTEND:20261212T211000
+RRULE:FREQ=WEEKLY;BYDAY=SA
+SUMMARY:Entreno: prepara lo de mañana (descanso)
+DESCRIPTION:Para mañana (domingo\, descanso):\n• Saca del congelador la 
+ proteína del almuerzo y la cena\n• Planifica una caminata de 30 minutos
+ \n• Revisa qué falta de la lista del supermercado
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Prepara lo de mañana: descanso
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+END:VCALENDAR
