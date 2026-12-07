@@ -199,6 +199,8 @@ svg .hlt{fill:var(--grn);font-weight:600}
 .lrow{display:flex;align-items:stretch}.lrow+.lrow,.howbox+.lrow{border-top:1px solid var(--line)}.lrow .row{flex:1}
 .info{flex:none;width:50px;border:0;background:none;color:var(--blue);cursor:pointer;display:grid;place-items:center}.info svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}.info[aria-expanded=true]{color:var(--ink)}
 .kn{color:var(--red)!important}
+.aiic{flex:none;width:32px;height:32px;border-radius:8px;background:color-mix(in srgb,var(--blue) 13%,transparent);color:var(--blue);display:grid;place-items:center}.aiic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.aipre{white-space:pre-wrap;word-break:break-word;font:13px/1.45 ui-monospace,Menlo,monospace;background:var(--card);border-radius:12px;padding:12px;margin:10px 0 0;max-height:340px;overflow:auto}
 .gchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:12px 0 2px}.gchips .tg{flex:none}
 /* welcome */
 .wel{min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 24px) 20px calc(env(safe-area-inset-bottom,0px) + 24px);max-width:520px;margin:0 auto}
@@ -670,6 +672,90 @@ function scrDieta(){const seg=st.dseg||'plan';let h=demoNote()+`<div class="lt">
 function adjBtn(d){const c=dietCfg();if(isD(c.adjAt)&&diff(c.adjAt,today())<14)return `<p class="small" style="margin-top:6px">Ajustaste el plan de Dieta el ${fmtD(c.adjAt)}. Vuelve a evaluar en 2 semanas.</p>`;
  return `<button class="btn t w" style="margin-top:10px;min-height:46px;font-size:16px" data-act="dadj" data-d="${d}">Aplicar ${d>0?'+':'−'}${Math.abs(d)} kcal a mi plan de Dieta</button>`}
 
+// ---------- coach con Claude ----------
+function aiAbout(){const d=calcDiet(),c=d.c,ph=phase(),sc=SCHED(),L=[];
+ L.push(`- ${P.name}, ${c.sex==='h'?'hombre':'mujer'}, ${c.age} años, ${c.height} cm. Objetivo: ${P.goal==='loss'?`bajar grasa hasta ${P.goalW} kg`:'ganar músculo de forma progresiva, sin etapa de volumen'}.`);
+ if(P.knee)L.push('- Rodilla: tengo Osgood-Schlatter. En cada sesión de pierna anoto el dolor de rodilla de 0 a 10.');
+ L.push(`- Plan: ${(P.sub.split(' · ')[1]||'').trim()}. Voy en la semana ${ph.w}: ${ph.t}.`);
+ L.push(`- Semana tipo: ${[1,2,3,4,5,6,0].map(w=>`${DIA[w]} ${sc[w]?dayName(sc[w])+(P.opt.includes(sc[w])?' (opcional)':''):'descanso'}`).join(', ')}.`);
+ L.push(`- Actividad fuera del gimnasio: ${(ACT[c.act]||ACT.sent)[1].toLowerCase()}.`);
+ L.push(`- Dieta: ${nf(d.kcal,0)} kcal al día (${d.p} g de proteína, ${d.f} g de grasas, ${d.carb} g de carbohidratos), ${c.meals} comidas${c.casino?', almuerzo en casino de lunes a viernes':''}${(c.excl||[]).length?'. No como: '+c.excl.map(k=>(EXCL.find(x=>x[0]===k)||[k,k])[1].toLowerCase()).join(', '):''}. Mantención estimada: ${nf(Math.round(d.tdee/10)*10,0)} kcal.`);
+ return L.join('\n')}
+function aiBody(from){const bi=bodyInfo(),b=bodyL().filter(x=>x.date>=from),L=[];
+ if(!bodyL().length)return'- Aún no registro mi peso.';
+ if(bi.a7!=null)L.push(`- Promedio de 7 días: ${nf(bi.a7)} kg.`);
+ if(bi.rate!=null)L.push(P.goal==='loss'?`- Ritmo: ${nf(-bi.rate/30*7,2)} kg menos por semana (meta: 0,25 a 0,5).`:`- Ritmo: ${bi.rate>=0?'+':''}${nf(bi.rate,2)} kg al mes (meta: +0,25 a +0,5).`);
+ if(bi.lastW!=null)L.push(`- Cintura: ${nf(bi.lastW)} cm${bi.wr!=null?` (${bi.wr>=0?'+':''}${nf(bi.wr)} cm al mes)`:''}.`);
+ if(bi.v)L.push(`- Lo que dice la app: ${bi.v}`);
+ if(b.length)L.push(`- Registros: ${b.map(x=>`${fmtD(x.date)} ${typeof x.kg==='number'?nf(x.kg)+' kg':''}${typeof x.waist==='number'?' cintura '+nf(x.waist)+' cm':''}`).join(' · ')}`);
+ return L.join('\n')}
+function aiSessLine(s,detail){let t=`- ${fmtD(s.date)} · ${dayName(s.day)}${s.dur?' · '+s.dur+' min':''}${typeof s.knee==='number'?' · rodilla '+s.knee+'/10':''}`;
+ if(detail)t+='\n'+s.ex.filter(e=>e&&Array.isArray(e.sets)).map(e=>`  ${e.n}: ${e.sets.map(fmtSet(e.u)).join(', ')}`).join('\n');
+ if(s.note)t+=`\n  Nota: ${s.note}`;return t}
+function aiWeeks(from,to){const c=weekCounts(),L=[];for(let w=mondayOf(from);w<=to;w=addD(w,7))L.push(`semana del ${fmtD(w)}: ${c[w]||0} de ${P.target}`);return L.join(' · ')}
+function aiProg(from,to){const S=sess().filter(s=>s.date>=from&&s.date<=to),m=new Map();
+ S.forEach(s=>s.ex.forEach(e=>{if(!e||!Array.isArray(e.sets)||e.u==='min')return;const b=best(e.sets,e.u);if(!b.s)return;if(!m.has(e.n))m.set(e.n,[]);m.get(e.n).push(`${fmtD(s.date)} ${fmtSet(e.u)(b.s)} (${e.sets.length} s.)`)}));
+ return [...m].map(([n,l])=>`- ${n}: ${l.slice(-6).join(' → ')}`).join('\n')}
+function aiPrs(from,to){const ev=prEvents().filter(e=>e.date>=from&&e.date<=to);return ev.length?ev.map(e=>`${e.n} ${fmtSet(e.u)(e.set)} (${fmtD(e.date)})`).join(' · '):'ninguno'}
+function aiWeek(){let mo=monday(),end=today();if(end===mo||!sess().some(s=>s.date>=mo)){mo=addD(mo,-7);end=addD(mo,6)}return{mo,end}}
+function aiPrompt(kind,note){const t=today(),S=sess(),U=P.knee?' Considera mi rodilla.':'';let h;
+ if(kind==='semana'){const {mo,end}=aiWeek(),pm=addD(mo,-7),pe=addD(mo,-1),W=S.filter(s=>s.date>=mo&&s.date<=end),PW=S.filter(s=>s.date>=pm&&s.date<=pe);
+  const ms=muscleSets(mo,end),pl=planSets(),vol=a=>a.reduce((x,s)=>x+(s.vol||0),0);
+  h=`Eres mi coach de gimnasio y nutrición. Hazme el resumen de mi semana del ${fmtD(mo)} al ${fmtD(end)} con estos datos de Entreno, la app donde registro mis entrenamientos. Respóndeme en español, breve y concreto.
+
+SOBRE MÍ
+${aiAbout()}
+
+ESTA SEMANA: ${W.length} de ${P.target} sesiones · volumen ${nf(vol(W),0)} kg
+${W.length?W.map(s=>aiSessLine(s,true)).join('\n'):'- No registré sesiones.'}
+Series por músculo (hechas / plan semanal): ${GROUPS.filter(g=>pl[g]||ms[g]).map(g=>`${g} ${nf(ms[g],1)}/${nf(pl[g],0)}`).join(', ')}
+Récords de la semana: ${aiPrs(mo,end)}
+
+SEMANA ANTERIOR (para comparar): ${PW.length} sesiones · volumen ${nf(vol(PW),0)} kg
+
+PESO Y MEDIDAS
+${aiBody(addD(mo,-7))}
+
+LO QUE NECESITO
+1. Un resumen en 3 frases: sesiones contra la meta, cómo rindieron los pesos y cómo va mi peso.
+2. Lo que mejoró.
+3. Lo que faltó o tengo que cuidar.${U}
+4. Tres metas concretas para la próxima semana: pesos o repeticiones a buscar en los ejercicios principales y un hábito de alimentación.`}
+ else{const from=addD(t,-27),R=S.filter(s=>s.date>=from);
+  h=`Eres mi coach de gimnasio y nutrición. Revisa mi progreso de las últimas 4 semanas con estos datos de Entreno, la app donde registro mis entrenamientos. Respóndeme en español, breve y concreto.
+
+SOBRE MÍ
+${aiAbout()}
+
+ENTRENAMIENTOS (del ${fmtD(from)} al ${fmtD(t)}): ${R.length} sesiones
+Por semana: ${aiWeeks(from,t)}
+${R.length?R.map(s=>aiSessLine(s,false)).join('\n'):'- No registré sesiones.'}
+
+PROGRESO POR EJERCICIO (mejor serie de cada sesión y cuántas series hice)
+${aiProg(from,t)||'- Sin datos todavía.'}
+
+PESO Y MEDIDAS
+${aiBody(from)}
+
+LO QUE NECESITO
+1. Cómo voy, en 2 o 3 frases.
+2. Qué ejercicios avanzan y cuáles están estancados.
+3. Hasta 5 ajustes concretos para las próximas 2 semanas (pesos, series, ejercicios o calorías).${U}`}
+ if(String(note||'').trim())h+=`\n\nCONTEXTO EXTRA\n${String(note).trim()}`;
+ return h+'\n\nSi te falta información para algo, dímelo en vez de suponer.'}
+const aiURL=txt=>{const q=encodeURIComponent(txt);return q.length<=12000?'https://claude.ai/new?q='+q:'https://claude.ai/new'};
+function copyText(t){const legacy=()=>{const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;opacity:0;top:0';document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);try{document.execCommand('copy')}catch(e){}a.remove()};
+ try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).catch(legacy);else legacy()}catch(e){legacy()}}
+function aiCard(){return `<div class="grp" style="margin-bottom:6px"><button class="row chev" data-act="ai" data-k="coach"><span class="aiic"><svg viewBox="0 0 24 24"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></span><span style="flex:1">Revisar mi progreso<small>Claude analiza tus últimas 4 semanas</small></span></button><button class="row chev" data-act="ai" data-k="semana"><span class="aiic"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span><span style="flex:1">Resumen de la semana<small>${(()=>{const w=aiWeek();return 'Del '+fmtD(w.mo)+' al '+fmtD(w.end)})()}</small></span></button></div>`}
+function aiSheet(s){const txt=aiPrompt(s.k,s.note);
+ return `<div class="hd"></div><div class="shead"><h2>Coach con Claude</h2><button data-act="closesheet">Cerrar</button></div>
+ <div class="seg" style="margin:0 0 12px">${[['coach','Mi progreso'],['semana','Resumen semanal']].map(([k,l])=>`<button data-act="aik" data-k="${k}" aria-pressed="${s.k===k}">${l}</button>`).join('')}</div>
+ <p class="small" style="margin:0 2px 12px">La app arma un resumen con tus sesiones, pesos y dieta, lo copia y abre Claude. Si la pregunta no aparece escrita, mantén presionado el cuadro de texto y toca Pegar.</p>
+ <label class="lab" for="ain">Algo que quieras contarle (opcional)</label><textarea id="ain" maxlength="600" placeholder="Ej.: dormí mal esta semana o me molestó la rodilla el jueves">${esc(s.note||'')}</textarea>
+ <a class="btn w" id="aigo" style="margin-top:12px" href="${esc(aiURL(txt))}" target="_blank" rel="noopener" data-act="aicopy">Copiar y abrir Claude</a>
+ <div style="margin-top:4px">${navigator.share?'<button class="mini" data-act="aishare">Compartir el texto</button>':''}<button class="mini" data-act="aiview">${s.view?'Ocultar el texto':'Ver el texto'}</button></div>
+ ${s.view?`<pre class="aipre" id="aipre">${esc(txt)}</pre>`:''}`}
+
 // ---------- estado ----------
 const st={tab:'entrenar',sub:null,sheet:null,day:null,sessions:[],body:[],drafts:{},cfg:{},var:{},exSel:null,arm:null,saved:null,timer:null,how:new Set(),seg:'fuerza',welcome:false,dseg:'plan',dmore:new Set()};
 let P=PROFILES.a;
@@ -815,7 +901,7 @@ function scrEntrenar(){const day=st.day&&D(st.day)?st.day:nextDay();st.day=day;c
  h+=`<section class="card"><label class="lab" for="note">Notas</label><textarea id="note" maxlength="500" placeholder="Cómo te sentiste, molestias, cambios de máquina…">${esc(d.note)}</textarea></section>`;
  h+=`<button class="btn w" data-act="save">Guardar sesión</button><div style="text-align:center"><button class="mini dim" data-act="discard" style="margin:6px 0 0">${st.arm==='discard'?'¿Seguro? Toca otra vez para descartar':'Descartar lo anotado'}</button></div>`;
  return h}
-function scrProgreso(){const seg=st.seg;let h=demoNote()+`<div class="lt">Progreso</div><p class="lsub">${esc(P.name)}</p><div class="seg" role="group">${[['fuerza','Fuerza'],['volumen','Volumen'],['historial','Historial']].map(([k,l])=>`<button data-act="seg" data-s="${k}" aria-pressed="${seg===k}">${l}</button>`).join('')}</div>`;
+function scrProgreso(){const seg=st.seg;let h=demoNote()+`<div class="lt">Progreso</div><p class="lsub">${esc(P.name)}</p>${aiCard()}<div class="seg" role="group">${[['fuerza','Fuerza'],['volumen','Volumen'],['historial','Historial']].map(([k,l])=>`<button data-act="seg" data-s="${k}" aria-pressed="${seg===k}">${l}</button>`).join('')}</div>`;
  if(seg==='fuerza'){const names=[...libDefs().keys()].filter(n=>hist(n).length);if(!st.exSel||!names.includes(st.exSel))st.exSel=names[0]||null;const sel=st.exSel,hs=sel?hist(sel):[],u=hs.length?hs[0].u:'kg';
   h+=names.length?`<select class="sel" id="exsel" aria-label="Ejercicio">${names.map(n=>`<option${n===sel?' selected':''}>${esc(n)}</option>`).join('')}</select>`:'';
   h+=`<div class="grp" style="padding:12px 6px 8px"><p class="small" style="padding:0 10px 6px">${u==='kg'?'1RM estimado de tu mejor serie (peso × (1 + reps ÷ 30))':'Mejor serie de cada sesión'}</p><div class="fig" data-chart="ex"></div></div>`;
@@ -870,7 +956,7 @@ function scrAjustes(){if(st.sub)return subAjustes();const lb=pg('backup',null);
  <div class="two"><select class="inp" id="avh" aria-label="Hora">${['2000','2030','2100','2130','2200'].map(v=>`<option value="${v}"${v===(LS.get('mt.avh','2100'))?' selected':''}>${v.slice(0,2)}:${v.slice(2)}</option>`).join('')}</select>${custom?`<button class="btn" data-act="icsshare">Agregar avisos</button>`:`<a class="btn" id="avl" href="${P.ics}${LS.get('mt.avh','2100')}.ics" target="_blank" rel="noopener">Agregar avisos</a>`}</div>
  <p class="small" style="margin-top:8px">${custom?'Como cambiaste tu semana, la app arma el archivo: guárdalo en Archivos y ábrelo para agregarlo al Calendario.':'Se abre el Calendario del iPhone: toca “Agregar todo”.'}</p></div>`;
  h+=`<div class="sh">Respaldo</div><div class="grp"><button class="row" data-act="export"><span>Exportar respaldo</span></button><label class="row" for="imp" style="cursor:pointer"><span>Importar respaldo</span></label></div><p class="ft">Tus registros se guardan solo en este teléfono y funcionan sin internet. ${isD(lb)?'Último respaldo: '+fmtD(lb)+'.':'Aún no haces un respaldo: exporta uno cada semana.'}</p>`}
- h+=`<p class="ft" style="text-align:center;margin-top:28px">Entreno 2.2</p>`;
+ h+=`<p class="ft" style="text-align:center;margin-top:28px">Entreno 2.3</p>`;
  return h}
 function subAjustes(){const s=st.sub;let h=`<button class="back" data-act="sub" data-s="${s.startsWith('rutina:')?'rutinas':''}">‹ ${s.startsWith('rutina:')?'Rutinas':'Ajustes'}</button>`;
  if(s==='rutinas'){h+=`<div class="lt">Rutinas</div><p class="lsub">Los cambios quedan guardados en ${esc(P.name)}.</p><div class="grp">${P.order.map(k=>`<button class="row chev" data-act="sub" data-s="rutina:${k}">${plate(k,'').replace('class="pl"','class="pl sm"')}<span>${esc(dayName(k))}<small>${D(k).ex.length} ejercicios${st.cfg.days&&st.cfg.days[k]?' · personalizada':''}</small></span></button>`).join('')}</div>`}
@@ -884,6 +970,7 @@ function demoNote(){return DEMO?'<p class="demo">Vista previa con datos de ejemp
 function scrWelcome(){return `<div class="wel"><div class="lt" style="font-size:40px">Entreno</div><p class="lsub" style="font-size:17px">¿Quién va a usar la app en este teléfono? Puedes cambiar de perfil cuando quieras en Ajustes.</p>${Object.values(PROFILES).map(p=>`<button class="pcard" data-act="pick" data-k="${p.k}"><b>${esc(p.name)}</b><span>${esc(p.sub)}</span></button>`).join('')}</div>`}
 // ---------- hojas ----------
 function sheetHTML(){const s=st.sheet;if(!s)return'';const head=(t,btn)=>`<div class="hd"></div><div class="shead"><h2>${t}</h2><button data-act="closesheet">${btn||'Listo'}</button></div>`;
+ if(s.type==='ai')return aiSheet(s);
  if(s.type==='exmenu'){const e=exAt(s.k,s.i,st.drafts[s.k]);if(!e)return'';return head(esc(e[0]),'Cerrar')+`<div class="grp"><button class="row" data-act="how" data-n="${esc(e[0])}" data-close="1"><span>${st.how.has(e[0])?'Ocultar instrucciones':'Cómo se hace'}</span></button><button class="row" data-act="swapsheet" data-k="${s.k}" data-i="${s.i}"><span>Cambiar ejercicio</span></button><button class="row" data-act="edit" data-k="${s.k}" data-i="${s.i}"><span>Editar series, repeticiones y descanso</span></button>${BARBELL.has(e[0])?`<button class="row" data-act="plates" data-w="${num(st.drafts[s.k]?.ex?.[s.i]?.sets?.[0]?.kg)||60}"><span>Calculadora de discos</span></button>`:''}</div><p class="ft">Los cambios quedan guardados en tu rutina.</p>`}
  if(s.type==='swap'){const defs=libDefs(),cur=s.mode==='swap'?exAt(s.k,s.i,null):null,g=cur?primary(cur[0]):null,q=fold((s.q||'').trim());
   let names=[...defs.keys()].filter(n=>!q||fold(n).includes(q));const groups={};names.forEach(n=>{const p=primary(n);(groups[p]=groups[p]||[]).push(n)});
@@ -1015,6 +1102,11 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act],[da
  if(a==='addsheet'){openSheet({type:'swap',mode:'add',k,q:''});return}
  if(a==='edit'){openSheet({type:'edit',k,i});return}
  if(a==='closesheet'){closeSheet();return}
+ if(a==='ai'){openSheet({type:'ai',k:b.dataset.k||'coach',note:'',view:false});return}
+ if(a==='aik'&&st.sheet){st.sheet.k=b.dataset.k;renderSheet(false);return}
+ if(a==='aiview'&&st.sheet){st.sheet.view=!st.sheet.view;renderSheet(false);return}
+ if(a==='aicopy'&&st.sheet){const txt=aiPrompt(st.sheet.k,st.sheet.note);copyText(txt);b.href=aiURL(txt);flash('Texto copiado. Si no aparece escrito en Claude, pégalo.');return}
+ if(a==='aishare'&&st.sheet){const txt=aiPrompt(st.sheet.k,st.sheet.note);try{navigator.share({text:txt}).catch(()=>{})}catch(e){}return}
  if(a==='swinfo'&&st.sheet){const s=st.sheet;s.info=s.info===b.dataset.n?null:b.dataset.n;renderSheet(false);return}
  if(a==='swf'&&st.sheet){st.sheet.f=b.dataset.g||null;st.sheet.info=null;renderSheet(false);$('#sheet').scrollTop=0;return}
  if(a==='pick2'||a==='create'){const s=st.sheet;if(!s)return;let name=b.dataset.n;
@@ -1042,6 +1134,7 @@ document.addEventListener('input',ev=>{const t=ev.target;
  if(t.dataset&&t.dataset.prep){const k=t.dataset.key,l=(LS.get(k,[])||[]).filter(x=>x!==t.dataset.prep);if(t.checked)l.push(t.dataset.prep);LS.set(k,l);return}
  if(t.dataset&&t.dataset.k&&t.id&&t.id.startsWith('in-')){const s=draft(st.day).ex[+t.dataset.i].sets[+t.dataset.j];s[t.dataset.k]=t.value;saveDrafts();return}
  if(t.id==='note'){draft(st.day).note=t.value;saveDrafts();return}
+ if(t.id==='ain'&&st.sheet&&st.sheet.type==='ai'){st.sheet.note=t.value;const txt=aiPrompt(st.sheet.k,t.value),a=$('#aigo'),pre=$('#aipre');if(a)a.href=aiURL(txt);if(pre)pre.textContent=txt;return}
  if(t.id==='swq'&&st.sheet){st.sheet.q=t.value;renderSheet(false);return}
  if(t.id==='pwi'&&st.sheet){const v=num(t.value);if(v!=null){st.sheet.w=v;const keep=t.value;renderSheet(false);const el=$('#pwi');if(el)el.value=keep}}});
 document.addEventListener('change',ev=>{const t=ev.target;
