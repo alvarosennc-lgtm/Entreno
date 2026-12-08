@@ -199,6 +199,7 @@ svg .hlt{fill:var(--grn);font-weight:600}
 .lrow{display:flex;align-items:stretch}.lrow+.lrow,.howbox+.lrow{border-top:1px solid var(--line)}.lrow .row{flex:1}
 .info{flex:none;width:50px;border:0;background:none;color:var(--blue);cursor:pointer;display:grid;place-items:center}.info svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}.info[aria-expanded=true]{color:var(--ink)}
 .kn{color:var(--red)!important}
+.splits{display:grid;gap:8px}.splits button{border:1.5px solid transparent;background:var(--fill);color:var(--ink);border-radius:12px;padding:11px 13px;text-align:left;cursor:pointer;font:inherit}.splits button[aria-pressed=true]{border-color:var(--blue);background:var(--card)}.splits b{display:block;font-size:16px}.splits b i{font-style:normal;font-size:12px;font-weight:600;color:var(--blue);margin-left:6px}.splits span{display:block;font-size:14px;color:var(--mute);margin-top:2px}
 .three{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:10px}.ck{margin-left:auto;flex:none;width:22px;height:22px;accent-color:var(--blue)}
 .aiic{flex:none;width:32px;height:32px;border-radius:8px;background:color-mix(in srgb,var(--blue) 13%,transparent);color:var(--blue);display:grid;place-items:center}.aiic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 .aipre{white-space:pre-wrap;word-break:break-word;font:13px/1.45 ui-monospace,Menlo,monospace;background:var(--card);border-radius:12px;padding:12px;margin:10px 0 0;max-height:340px;overflow:auto}
@@ -317,21 +318,44 @@ const BARBELL=new Set(['Press banca con barra','Sentadilla a cajón','Peso muert
 const WARM=new Set(['Press banca con barra','Sentadilla a cajón','Peso muerto rumano','Peso muerto','Hip thrust con barra']);
 const PREP_ITEMS={des:'Desayuno para llevar (por ejemplo, avena trasnochada en un frasco)',col:'Colación de media mañana',once:'Once pre-entreno',bolso:'Bolso del gym: ropa, zapatillas, toalla y botella de agua',opc:'Si vas a entrenar: bolso del gym',cena:'Saca del congelador la proteína de la cena',fin:'Saca del congelador la proteína del almuerzo y la cena',sab:'Si entrenas: once pre-entreno y bolso del gym',resp:'Exporta el respaldo semanal de la app',lista:'Revisa qué falta de la lista del supermercado',caminar:'Planifica una caminata de 30 minutos'};
 // ---------- planes y perfiles ----------
+const DAYS_FX={
+FA:{n:'Cuerpo completo A',c:'t',knee:1,ex:[['Sentadilla con barra',3,6,8,150,'kg',5],['Press banca con barra',3,6,8,150,'kg',2.5],['Remo con barra',3,8,10,120,'kg',2.5,'Tronco a unos 45°, espalda recta'],['Peso muerto rumano',3,8,10,120,'kg',5],['Elevaciones laterales',2,12,15,60,'kg',0],['Plancha frontal',3,30,45,60,'s',0]]},
+FB:{n:'Cuerpo completo B',c:'l',knee:1,ex:[['Peso muerto',3,5,6,150,'kg',5,'Convencional o con barra hexagonal'],['Press militar con barra de pie',3,6,8,150,'kg',2.5],['Jalón al pecho en polea',3,8,10,120,'kg',0],['Zancadas',2,10,10,90,'kg',0,'Reps por pierna'],['Press inclinado con mancuernas',3,8,10,120,'kg',0],['Curl de bíceps con barra',2,10,12,60,'kg',0],['Dead bug',3,10,10,60,'bw',0,'Reps por lado']]},
+FC:{n:'Cuerpo completo C',c:'h',knee:1,ex:[['Hip thrust con barra',3,8,10,120,'kg',5],['Prensa de piernas',3,10,12,120,'kg',5],['Dominadas',3,6,10,120,'bw',0,'Asistidas si hace falta; +kg = lastre'],['Press banca con mancuernas',3,8,10,120,'kg',0],['Remo sentado en polea',3,10,12,90,'kg',0],['Extensión de tríceps en polea',2,10,12,60,'kg',0],['Pallof press',3,10,10,60,'kg',0,'Reps por lado']]}};
+const DAYS_PPL={
+PU:{n:'Empuje',c:'t',ex:[['Press banca con barra',4,6,8,150,'kg',2.5],['Press militar con mancuernas sentado',3,8,10,120,'kg',0],['Press inclinado con mancuernas',3,8,10,120,'kg',0],['Elevaciones laterales',3,12,15,60,'kg',0],['Fondos en paralelas',3,6,10,120,'bw',0,'Asistidos si hace falta; +kg = lastre'],['Extensión de tríceps en polea',3,10,12,60,'kg',0]]},
+PL:{n:'Tirón',c:'h',ex:[['Dominadas',3,6,10,120,'bw',0,'Asistidas si hace falta; +kg = lastre'],['Remo con barra',3,6,8,120,'kg',2.5,'Tronco a unos 45°, espalda recta'],['Remo sentado en polea',3,10,12,90,'kg',0],['Face pull en polea',3,12,15,60,'kg',0],['Curl de bíceps con barra',3,8,10,60,'kg',0],['Curl martillo',2,10,12,60,'kg',0]]},
+PG:{n:'Pierna',c:'l',knee:1,ex:[['Sentadilla con barra',4,6,8,150,'kg',5],['Peso muerto rumano',3,8,10,120,'kg',5],['Prensa de piernas',3,10,12,120,'kg',5],['Curl femoral acostado',3,10,12,90,'kg',0],['Gemelos de pie',3,12,15,60,'kg',0],['Elevación de piernas colgado',3,10,12,60,'bw',0]]}};
+const DAYS_GM={
+GP:{n:'Pecho y tríceps',c:'t',ex:[['Press banca con barra',4,6,8,150,'kg',2.5],['Press inclinado con mancuernas',3,8,10,120,'kg',0],['Cruce de poleas',3,12,15,60,'kg',0],['Fondos en paralelas',3,6,10,120,'bw',0,'Asistidos si hace falta; +kg = lastre'],['Extensión de tríceps en polea',3,10,12,60,'kg',0],['Press francés con barra Z',2,10,12,60,'kg',0]]},
+GE:{n:'Espalda y bíceps',c:'h',ex:[['Dominadas',3,6,10,120,'bw',0,'Asistidas si hace falta; +kg = lastre'],['Remo con barra',3,6,8,120,'kg',2.5,'Tronco a unos 45°, espalda recta'],['Jalón al pecho en polea',3,8,10,120,'kg',0],['Remo con mancuerna a una mano',3,8,10,90,'kg',0],['Curl de bíceps con barra',3,8,10,60,'kg',0],['Curl martillo',2,10,12,60,'kg',0]]},
+GL:{n:'Pierna',c:'l',knee:1,ex:[['Sentadilla con barra',4,6,8,150,'kg',5],['Peso muerto rumano',3,8,10,120,'kg',5],['Prensa de piernas',3,10,12,120,'kg',5],['Curl femoral sentado',3,10,12,90,'kg',0],['Hip thrust con barra',3,8,10,120,'kg',5],['Gemelos de pie',4,12,15,60,'kg',0]]},
+GH:{n:'Hombros y core',c:'c',ex:[['Press militar con barra de pie',4,6,8,150,'kg',2.5],['Elevaciones laterales',4,12,15,60,'kg',0],['Pájaros con mancuernas',3,12,15,60,'kg',0],['Face pull en polea',3,12,15,60,'kg',0],['Encogimientos con mancuernas',3,12,15,60,'kg',0],['Plancha frontal',3,30,45,60,'s',0],['Pallof press',3,10,10,60,'kg',0,'Reps por lado']]},
+GB:{n:'Brazos',c:'h',ex:[['Curl de bíceps con barra',3,8,10,60,'kg',0],['Press cerrado con barra',3,6,8,120,'kg',2.5],['Curl inclinado con mancuernas',3,10,12,60,'kg',0],['Extensión sobre la cabeza con mancuerna',3,10,12,60,'kg',0],['Curl en polea baja',2,12,15,60,'kg',0],['Tríceps con cuerda',2,12,15,60,'kg',0]]}};
+['Sentadilla con barra','Press militar con barra de pie'].forEach(n=>WARM.add(n));
+const ALLD={...DAYS_A,...DAYS_J,...DAYS_FX,...DAYS_PPL,...DAYS_GM};
+const KNEE_ALT={'Sentadilla con barra':['Sentadilla a cajón','Cajón a la altura de la rodilla; cambiado para cuidar tu rodilla'],'Sentadilla en multipower':['Sentadilla a cajón','Cajón a la altura de la rodilla; cambiado para cuidar tu rodilla'],'Sentadilla hack':['Prensa de piernas','Sin bajar de 90°; cambiado para cuidar tu rodilla'],'Sentadilla búlgara':['Step-up a cajón bajo','Cajón de 30–40 cm, reps por pierna; cambiado para cuidar tu rodilla'],'Zancadas':['Step-up a cajón bajo','Cajón de 30–40 cm, reps por pierna; cambiado para cuidar tu rodilla'],'Extensión de cuádriceps':['Prensa de piernas','Sin bajar de 90°; cambiado para cuidar tu rodilla']};
+const kneeSafe=e=>{if(!Array.isArray(e)||!KNEE_ALT[e[0]])return e;const [n,note]=KNEE_ALT[e[0]];return [n,e[1],e[2],e[3],e[4],e[5],e[6],note]};
+const PH_X=w=>w<=2?{m:'ramp',t:'2 series por ejercicio, deja 3 repeticiones en reserva'}:w<=4?{m:'full',t:'todas las series, deja 2 repeticiones en reserva'}:w%7===0?{m:'deload',t:'semana de descarga: la mitad de las series, mismo peso'}:{m:'push',t:'última serie de cada ejercicio a 1–2 repeticiones del fallo'};
+const SPLITS={fb:{n:'Cuerpo completo',d:'Todo el cuerpo en cada sesión. Ideal para empezar.',days:[2,3,4],def:3},tp:{n:'Torso y pierna',d:'Alternas tren superior e inferior.',days:[4,5,6],def:4},ppl:{n:'Empuje, tirón y pierna',d:'Pecho, hombros y tríceps; espalda y bíceps; pierna.',days:[3,6],def:3},gm:{n:'Por grupo muscular',d:'Un grupo grande por día: pecho, espalda, pierna, hombros y brazos.',days:[4,5],def:5}};
 const TPL={
+fx:{n:'Cuerpo completo',days:DAYS_FX,order:['FA','FB','FC'],base:n=>n<=2?['FA','FB']:['FA','FB','FC'],sched:n=>n<=2?{0:null,1:'FA',2:null,3:null,4:'FB',5:null,6:null}:n===3?{0:null,1:'FA',2:null,3:'FB',4:null,5:'FC',6:null}:{0:null,1:'FA',2:'FB',3:null,4:'FC',5:'FA',6:null},opt:()=>[],phase:PH_X},
+ppl:{n:'Empuje, tirón y pierna',days:DAYS_PPL,order:['PU','PL','PG'],base:['PU','PL','PG'],sched:n=>n>=6?{0:null,1:'PU',2:'PL',3:'PG',4:'PU',5:'PL',6:'PG'}:{0:null,1:'PU',2:null,3:'PL',4:null,5:'PG',6:null},opt:()=>[],phase:PH_X},
+gm:{n:'Por grupo muscular',days:DAYS_GM,order:['GP','GE','GL','GH','GB'],base:n=>n>=5?['GP','GE','GL','GH','GB']:['GP','GE','GL','GH'],sched:n=>n>=5?{0:null,1:'GP',2:'GE',3:'GL',4:'GH',5:'GB',6:null}:{0:null,1:'GP',2:'GE',3:null,4:'GL',5:'GH',6:null},opt:()=>[],phase:PH_X},
 tp:{n:'Torso y pierna',days:DAYS_A,order:['TA','PA','TB','PB','HB','CC'],base:['TA','PA','TB','PB'],ics:'avisos-',uid:'a',
  sched:()=>({0:null,1:'TA',2:'PA',3:'CC',4:'TB',5:'PB',6:'HB'}),opt:n=>n>=6?[]:n===5?['CC']:['CC','HB'],
- phase:w=>w<=2?{m:'ramp',t:'2 series por ejercicio, deja 3 repeticiones en reserva'}:w<=4?{m:'full',t:'todas las series, deja 2 repeticiones en reserva'}:w%7===0?{m:'deload',t:'semana de descarga: la mitad de las series, mismo peso'}:{m:'push',t:'última serie de cada ejercicio a 1–2 repeticiones del fallo'}},
+ phase:PH_X},
 fb:{n:'Cuerpo completo',days:DAYS_J,order:['JA','JB'],base:['JA','JB'],ics:'avisos-j-',uid:'j',
  sched:n=>n<=2?{0:null,1:'JA',2:null,3:null,4:'JB',5:null,6:null}:n===3?{0:null,1:'JA',2:null,3:'JB',4:null,5:'JA',6:null}:{0:null,1:'JA',2:'JB',3:null,4:'JA',5:'JB',6:null},opt:()=>[],
  phase:w=>w<=2?{m:'ramp',t:'2 series por ejercicio con pesos livianos, deja 3–4 repeticiones en reserva'}:w<=6?{m:'full',t:'las 3 series, deja 2 repeticiones en reserva'}:w%8===0?{m:'deload',t:'semana de descarga: la mitad de las series, mismo peso'}:{m:'push',t:'última serie de cada ejercicio a 1–2 repeticiones de no poder más'}}};
 const GOALMAP={ganar:'gain',bajar:'loss',mantener:'keep'},GOALTXT={ganar:'Ganar músculo',bajar:'Bajar grasa',mantener:'Mantener y ganar fuerza'};
 const PKEYS=['sex','age','height','goal','act','meals','casino','excl'],PDATA=['sessions','body','drafts','cfg','var','backup','demo'];
-const tplFor=(exp,days)=>exp==='sabe'&&days>=4?'tp':'fb';
-const daysFor=exp=>exp==='sabe'?[3,4,5,6]:[2,3,4];
+const tplFor=(split,exp)=>split==='fb'||!SPLITS[split]?(exp==='sabe'?'fx':'fb'):split;
+const splitOf=r=>r&&SPLITS[r.split]?r.split:r&&(r.tpl==='tp'||r.tpl==='ppl'||r.tpl==='gm')?r.tpl:'fb';
 function profs(){const l=LS.get('mt.profiles',null);return Array.isArray(l)?l.filter(r=>r&&r.id&&r.pfx):[]}
 function saveProfs(l){LS.set('mt.profiles',l)}
 function buildP(r){const tk=r.tpl in TPL?r.tpl:'fb',t=TPL[tk],n=Math.max(2,Math.min(6,Math.round(+r.days||4))),sc=t.sched(n),op=t.opt(n);
- return{k:r.id,rec:r,name:String(r.name||'').trim()||'Sin nombre',pfx:r.pfx,tpl:tk,goal:GOALMAP[r.goal]||'keep',goalW:num(r.goalW),knee:!!r.knee,days:t.days,order:t.order,base:t.base,target:n,sched:sc,opt:op,week:Object.values(sc).filter(k=>k&&!op.includes(k)),
+ return{k:r.id,rec:r,name:String(r.name||'').trim()||'Sin nombre',pfx:r.pfx,tpl:tk,goal:GOALMAP[r.goal]||'keep',goalW:num(r.goalW),knee:!!r.knee,days:t.days,order:t.order,base:typeof t.base==='function'?t.base(n):t.base,target:n,sched:sc,opt:op,week:Object.values(sc).filter(k=>k&&!op.includes(k)),
   kgPh:num(r.w0)?inF(num(r.w0)):'70,0',ics:t.ics,uid:t.uid,casino:!!r.casino,meals:+r.meals||4,phase:t.phase}}
 const subFor=r=>`${GOALTXT[r.goal]||GOALTXT.mantener} · ${r.days||4} días · ${(TPL[r.tpl]||TPL.fb).n.toLowerCase()}`;
 const STD={tp:buildP({id:'a',pfx:'',tpl:'tp',days:4,casino:true,meals:5}),fb:buildP({id:'j',pfx:'',tpl:'fb',days:4,casino:false,meals:4})};
@@ -349,18 +373,18 @@ function prepFor(p,tw,s){const it=[];
  return it}
 // ---------- formulario de perfil ----------
 function formFrom(r,mode){return{mode,id:r?r.id:null,name:r?r.name||'':'',sex:r&&r.sex||'',age:r&&r.age?String(r.age):'',height:r&&r.height?String(r.height):'',w0:r&&num(r.w0)?inF(num(r.w0)):'',goal:r&&r.goal||'',goalW:r&&num(r.goalW)?inF(num(r.goalW)):'',
- exp:r&&r.exp||(r&&r.tpl==='tp'?'sabe':''),days:r&&r.days||0,knee:!!(r&&r.knee),act:r&&r.act||'sent',casino:!!(r&&r.casino),err:''}}
-function formRec(f){const days=+f.days||(f.exp==='sabe'?4:3);return{sex:f.sex,age:num(f.age),height:num(f.height),w0:num(f.w0),goal:f.goal,goalW:f.goal==='bajar'?num(f.goalW):null,exp:f.exp,days,knee:f.knee,act:f.act,casino:f.casino,tpl:tplFor(f.exp,days)}}
+ exp:r&&r.exp||(r&&r.tpl&&r.tpl!=='fb'?'sabe':''),split:r?splitOf(r):'',days:r&&r.days||0,knee:!!(r&&r.knee),act:r&&r.act||'sent',casino:!!(r&&r.casino),err:''}}
+function formRec(f){const sp=SPLITS[f.split]?f.split:(f.exp==='sabe'?'tp':'fb'),days=SPLITS[sp].days.includes(+f.days)?+f.days:SPLITS[sp].def;return{split:sp,sex:f.sex,age:num(f.age),height:num(f.height),w0:num(f.w0),goal:f.goal,goalW:f.goal==='bajar'?num(f.goalW):null,exp:f.exp,days,knee:f.knee,act:f.act,casino:f.casino,tpl:tplFor(sp,f.exp)}}
 function formSum(f){const r=formRec(f),ok=f.sex&&f.goal&&f.exp&&r.age>=14&&r.age<=90&&r.height>=130&&r.height<=220&&r.w0>=35&&r.w0<=200;
- const plan=f.exp?`${TPL[r.tpl].n}, ${r.days} días por semana`:'';
+ const plan=f.exp&&f.split?`${SPLITS[r.split].n}, ${r.days} días por semana`:'';
  if(!ok)return plan?`Tu plan: ${plan}. Completa tus datos y tu objetivo para calcular tu dieta.`:'Completa tus datos para ver tu plan y tu dieta.';
  const d=calcDietFor({sex:r.sex,age:r.age,height:r.height,act:r.act,days:r.days,goal:r.goal,adj:0},r.w0);
- const cur=f.mode==='edit'&&P.rec&&P.rec.tpl!==r.tpl?` Tu rutina cambia a ${TPL[r.tpl].n.toLowerCase()}; tus registros se mantienen.`:'';
+ const cur=f.mode==='edit'&&P.rec&&P.rec.tpl!==r.tpl?` Tu rutina cambia a ${SPLITS[r.split].n.toLowerCase()}; tus registros se mantienen.`:'';
  return `Tu plan: ${plan}. Dieta: ~${nf(d.kcal,0)} kcal y ${d.p} g de proteína al día.${cur}`}
 function scrForm(){const f=st.form,first=f.mode==='first',comp=f.mode==='complete',seg=(fld,opts)=>`<div class="seg" style="margin:0">${opts.map(([v,l])=>`<button data-act="fset" data-f="${fld}" data-v="${v}" aria-pressed="${String(f[fld])===String(v)}">${l}</button>`).join('')}</div>`;
  const title=first?'Crea tu perfil':comp?'Completa tu perfil':f.mode==='new'?'Nuevo perfil':'Mis datos';
  const intro=first?'Con tus datos, la app arma tu rutina y tu dieta. Lo haces solo esta vez: queda guardado en este teléfono.':comp?'La app ahora sirve para cualquier persona, así que tus datos ya no vienen escritos en ella. Complétalos una vez; tus registros siguen intactos.':f.mode==='new'?'Otra persona puede usar la app en este teléfono con su propio plan y sus propios registros.':'Si cambias el objetivo o los días, la app ajusta tu plan y tu dieta.';
- const ds=f.exp?daysFor(f.exp):[];
+ const ds=SPLITS[f.split]?SPLITS[f.split].days:[],rec=f.exp==='nuevo'?'fb':f.exp==='sabe'?'tp':'';
  let h=`<div class="lt"${first||comp?' style="font-size:36px"':''}>${title}</div><p class="lsub" style="font-size:16px">${intro}</p>
  <div class="grp" style="padding:14px;display:grid;gap:12px">
  <div><label class="lab" for="f-name">Nombre</label><input class="inp" id="f-name" maxlength="30" autocomplete="given-name" value="${esc(f.name)}"></div>
@@ -370,19 +394,20 @@ function scrForm(){const f=st.form,first=f.mode==='first',comp=f.mode==='complet
  ${f.goal==='bajar'?`<div><label class="lab" for="f-goalW">Peso meta en kg (opcional)</label><input class="inp" id="f-goalW" inputmode="decimal" maxlength="5" value="${esc(f.goalW)}"></div>`:''}</div>
  <div class="sh">Entrenamiento</div><div class="grp" style="padding:14px;display:grid;gap:12px">
  <div><label class="lab">¿Has entrenado en un gimnasio?</label>${seg('exp',[['nuevo','Estoy empezando'],['sabe','Ya sé entrenar']])}</div>
- ${f.exp?`<div><label class="lab">Días de gimnasio por semana</label>${seg('days',ds.map(v=>[v,String(v)]))}</div>`:''}
- <label class="row" style="padding:0;min-height:0;cursor:pointer"><span>Tengo molestias en las rodillas<small>Te pregunta por el dolor en las sesiones de pierna y marca los ejercicios a cuidar</small></span><input type="checkbox" id="f-knee" class="ck"${f.knee?' checked':''}></label></div>
+ <div><label class="lab">Tipo de entrenamiento</label><div class="splits" role="group">${Object.entries(SPLITS).map(([k,s])=>`<button data-act="fset" data-f="split" data-v="${k}" aria-pressed="${f.split===k}"><b>${s.n}${rec===k?' <i>Recomendado</i>':''}</b><span>${s.d} ${s.days.length===2?s.days.join(' o '):s.days[0]+' a '+s.days[s.days.length-1]} días.</span></button>`).join('')}</div></div>
+ ${ds.length?`<div><label class="lab">Días de gimnasio por semana</label>${seg('days',ds.map(v=>[v,String(v)]))}</div>`:''}
+ <label class="row" style="padding:0;min-height:0;cursor:pointer"><span>Tengo molestias en las rodillas<small>Cambia los ejercicios que más exigen la rodilla y te pregunta por el dolor en las sesiones de pierna</small></span><input type="checkbox" id="f-knee" class="ck"${f.knee?' checked':''}></label></div>
  <div class="sh">Día a día</div><div class="grp" style="padding:14px;display:grid;gap:12px">
  <div><label class="lab" for="f-act">Actividad diaria, sin contar el gimnasio</label><select class="inp" id="f-act">${Object.entries(ACT).map(([k,[,l]])=>`<option value="${k}"${f.act===k?' selected':''}>${l}</option>`).join('')}</select></div>
  <label class="row" style="padding:0;min-height:0;cursor:pointer"><span>Almuerzo en casino o fuera de casa de lunes a viernes</span><input type="checkbox" id="f-casino" class="ck"${f.casino?' checked':''}></label></div>
  <p class="card" id="fsum" style="margin-top:14px;font-size:15px">${esc(formSum(f))}</p>
  ${f.err?`<p class="small" style="color:var(--red);margin:10px 4px 0;font-weight:600" role="alert">${esc(f.err)}</p>`:''}
  <button class="btn w" style="margin-top:12px" data-act="fsave">${first||f.mode==='new'?'Crear mi perfil':'Guardar'}</button>
- ${first||comp?'':'<button class="btn ghost w" style="margin-top:8px" data-act="fcancel">Cancelar</button>'}
+ ${first||comp?'':'<button class="btn g w" style="margin-top:8px" data-act="fcancel">Cancelar</button>'}
  ${f.mode==='edit'&&profs().length>1?`<button class="mini" style="margin:18px auto 0;display:block;color:var(--red)" data-act="fdel">${st.arm==='fdel'?'Toca de nuevo para eliminar este perfil y sus registros':'Eliminar este perfil'}</button>`:''}`;
  return first||comp?`<div class="wel" style="justify-content:flex-start">${h}</div>`:h}
 function formSave(){const f=st.form,r=formRec(f),name=String(f.name||'').trim();
- const err=!name?'Escribe tu nombre.':!f.sex?'Elige hombre o mujer.':!(r.age>=14&&r.age<=90)?'Revisa tu edad (entre 14 y 90).':!(r.height>=130&&r.height<=220)?'Revisa tu estatura en centímetros (por ejemplo, 172).':!(r.w0>=35&&r.w0<=200)?'Revisa tu peso en kg.':!f.goal?'Elige tu objetivo.':!f.exp?'Cuéntanos si ya sabes entrenar.':(f.goal==='bajar'&&r.goalW!=null&&!(r.goalW>=35&&r.goalW<r.w0))?'El peso meta tiene que ser menor que tu peso actual.':'';
+ const err=!name?'Escribe tu nombre.':!f.sex?'Elige hombre o mujer.':!(r.age>=14&&r.age<=90)?'Revisa tu edad (entre 14 y 90).':!(r.height>=130&&r.height<=220)?'Revisa tu estatura en centímetros (por ejemplo, 172).':!(r.w0>=35&&r.w0<=200)?'Revisa tu peso en kg.':!f.goal?'Elige tu objetivo.':!f.exp?'Cuéntanos si ya sabes entrenar.':!SPLITS[f.split]?'Elige un tipo de entrenamiento.':(f.goal==='bajar'&&r.goalW!=null&&!(r.goalW>=35&&r.goalW<r.w0))?'El peso meta tiene que ser menor que tu peso actual.':'';
  if(err){f.err=err;render();return}
  const rec={name,...r,age:Math.round(r.age),height:Math.round(r.height),w0:Math.round(r.w0*10)/10,goalW:r.goalW!=null?Math.round(r.goalW*10)/10:null};
  let l=profs(),id;
@@ -833,11 +858,11 @@ function loadProfile(k){const l=profs(),r=l.find(x=>x.id===k)||l[0];if(!r)return
  const a=pg('sessions',[]),b=pg('body',[]),d=pg('drafts',{}),c=pg('cfg',{}),v=pg('var',{});
  st.sessions=Array.isArray(a)?a:[];st.body=Array.isArray(b)?b:[];st.drafts=d&&typeof d==='object'&&!Array.isArray(d)?d:{};st.cfg=c&&typeof c==='object'&&!Array.isArray(c)?c:{};st.var=v&&typeof v==='object'?v:{};
  st.day=null;st.exSel=null;st.saved=null;st.how=new Set();st.sub=null;st.sheet=null;st.timer=null;st.arm=null;st.dmore=new Set()}
-const D=k=>{const b=P.days[k];if(!b)return null;const c=st.cfg.days&&st.cfg.days[k];return Array.isArray(c)&&c.length?{...b,ex:c}:b};
+const D=k=>{const b=P.days[k];if(!b)return null;const c=st.cfg.days&&st.cfg.days[k];return Array.isArray(c)&&c.length?{...b,ex:c}:P.knee?{...b,ex:b.ex.map(kneeSafe)}:b};
 const SCHED=()=>{const s={...P.sched},c=st.cfg.sched||{};for(let i=0;i<7;i++)if(i in c)s[i]=c[i]&&D(c[i])?c[i]:null;return s};
 const schedCustom=()=>{const s=SCHED();for(let i=0;i<7;i++)if((s[i]||null)!==(P.sched[i]||null))return true;return false};
-const plate=(day,title)=>`<i class="pl" style="--c:${C[((DAYS_A[day]||DAYS_J[day])||{}).c]||C.t}" title="${esc(title)}"></i>`;
-const dayName=k=>{const d=D(k)||DAYS_A[k]||DAYS_J[k];return d?d.n:'Sesión'};
+const plate=(day,title)=>`<i class="pl" style="--c:${C[(ALLD[day]||{}).c]||C.t}" title="${esc(title)}"></i>`;
+const dayName=k=>{const d=D(k)||ALLD[k];return d?d.n:'Sesión'};
 const exAt=(day,i,d)=>{const dd=D(day),s=dd&&dd.ex[i];if(!s)return null;if(Array.isArray(s))return s;const v=d&&d.ex&&d.ex[i]?d.ex[i].v:null;const k=Number.isInteger(v)?v:(Number.isInteger(st.var[day+i])?st.var[day+i]:0);return s.opts[Math.min(Math.max(k,0),s.opts.length-1)]};
 const sess=()=>st.sessions.filter(s=>s&&isD(s.date)&&Array.isArray(s.ex)).slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.ts||0)-(b.ts||0));
 const bodyL=()=>st.body.filter(b=>b&&isD(b.date)).slice().sort((a,b)=>a.date<b.date?-1:1);
@@ -864,7 +889,7 @@ function suggest(e,last){if(!last||!last.sets.length)return null;const [,sets,,h
  return{t:'Sube la dificultad'}}
 // ---------- biblioteca y rutina editable ----------
 function libDefs(){const m=new Map(),addE=e=>{if(Array.isArray(e)&&!m.has(e[0]))m.set(e[0],e)};
- [P.days,DAYS_A,DAYS_J].forEach(DS=>Object.values(DS).forEach(d=>d.ex.forEach(x=>Array.isArray(x)?addE(x):x.opts.forEach(addE))));EXTRA_EX.forEach(addE);
+ [P.days,ALLD].forEach(DS=>Object.values(DS).forEach(d=>d.ex.forEach(x=>Array.isArray(x)?addE(x):x.opts.forEach(addE))));EXTRA_EX.forEach(addE);
  const cu=st.cfg.custom||{};Object.keys(cu).forEach(n=>{if(!m.has(n))m.set(n,[n,3,8,12,90,cu[n].u||'kg',0])});return m}
 const musOf=n=>MUS[n]||(st.cfg.custom&&st.cfg.custom[n]?[[st.cfg.custom[n].g,1]]:null);
 const primary=n=>{const m=musOf(n);return m?m[0][0]:'Otros'};
@@ -906,7 +931,7 @@ function medals(){const s=sess(),n=s.length,ev=prEvents(),sk=streaks(),c=weekCou
   if(P.goalW){const left=bw?bw.now-P.goalW:99;L.push({id:'goal',t:`Meta: ${nf(P.goalW)} kg`,lab:nf(P.goalW,0),col:'h',done:!!bw&&left<=0,prog:bw?(left<=0?'Lograda':`faltan ${nf(left,1)} kg`):'sin pesajes'})}}
  const rec=Object.fromEntries(records().map(r=>[r.n,r])),kg=bw?bw.now:null;
  const ratio=(name,f)=>rec[name]&&kg?rec[name].v/(kg*f):0;
- if(P.tpl==='tp'){add('bp','Press banca con tu peso','1×','t',ratio('Press banca con barra',1),1,(v)=>`${nf(v*100,0)} %`);add('dl','Peso muerto 1,5× tu peso','1,5×','l',ratio('Peso muerto',1.5),1,(v)=>`${nf(v*100,0)} %`);
+ if(P.tpl!=='fb'){add('bp','Press banca con tu peso','1×','t',ratio('Press banca con barra',1),1,(v)=>`${nf(v*100,0)} %`);add('dl','Peso muerto 1,5× tu peso','1,5×','l',ratio('Peso muerto',1.5),1,(v)=>`${nf(v*100,0)} %`);
   if(P.knee){const legs=s.filter(x=>D(x.day)&&D(x.day).knee);let run=0,bk=0;legs.forEach(x=>{if(typeof x.knee==='number'&&x.knee<=3){run++;bk=Math.max(bk,run)}else run=0});add('kn','Rodilla bajo control','≤3','c',bk,8)}}
  else{add('ht','Hip thrust con tu peso','1×','t',ratio('Hip thrust',1),1,(v)=>`${nf(v*100,0)} %`);const g=hist('Sentadilla goblet').some(h=>h.sets.some(x=>(+x.kg||0)>=20&&(+x.r||0)>=8));add('gb','Goblet con 20 kg','20','l',g?1:0,1,(v)=>v?'Logrado':'20 kg × 8')}
  return L}
@@ -1018,7 +1043,7 @@ function scrCuerpo(){const bi=bodyInfo(),rows=bodyL().slice().reverse(),loss=P.g
  return h}
 function scrAjustes(){if(st.form)return scrForm();if(st.sub)return subAjustes();const lb=pg('backup',null);
  let h=demoNote()+`<div class="lt">Ajustes</div><p class="lsub">${esc(P.name+' · '+subFor(P.rec)+' · ~'+nf(calcDiet().kcal,0)+' kcal')}</p>`;
- h+=`<div class="sh">Perfil</div><div class="grp">${profs().map(r=>`<button class="row" data-act="profile" data-k="${esc(r.id)}"${r.id===P.k?' aria-current="true"':''}><span>${esc(String(r.name||'').trim()||'Sin nombre')}<small>${esc(subFor(r))}</small></span>${r.id===P.k?'<span class="r" style="color:var(--blue);font-weight:600">En uso</span>':''}</button>`).join('')}<button class="row chev" data-act="fedit"><span>Editar mis datos<small>Peso, objetivo, días de gimnasio y rodillas</small></span></button><button class="row" data-act="fnew"><span style="color:var(--blue);font-weight:600">Crear otro perfil</span></button></div><p class="ft">Cada perfil tiene su plan, sus rutinas y sus registros por separado. Todo queda guardado solo en este teléfono.</p>`;
+ h+=`<div class="sh">Perfil</div><div class="grp">${profs().map(r=>`<button class="row" data-act="profile" data-k="${esc(r.id)}"${r.id===P.k?' aria-current="true"':''}><span>${esc(String(r.name||'').trim()||'Sin nombre')}<small>${esc(subFor(r))}</small></span>${r.id===P.k?'<span class="r" style="color:var(--blue);font-weight:600">En uso</span>':''}</button>`).join('')}<button class="row chev" data-act="fedit"><span>Editar mis datos<small>Peso, objetivo, tipo de entrenamiento y días</small></span></button><button class="row" data-act="fnew"><span style="color:var(--blue);font-weight:600">Crear otro perfil</span></button></div><p class="ft">Cada perfil tiene su plan, sus rutinas y sus registros por separado. Todo queda guardado solo en este teléfono.</p>`;
  h+=`<div class="sh">Entrenamiento</div><div class="grp"><button class="row chev" data-act="sub" data-s="rutinas"><span>Rutinas<small>Cambiar, editar, ordenar y agregar ejercicios</small></span></button><button class="row chev" data-act="sub" data-s="semana"><span>Semana<small>Qué sesión toca cada día</small></span></button><button class="row chev" data-act="sub" data-s="equipo"><span>Barra y discos<small>${nf(barW())} kg · ${avail().map(x=>nf(x,2)).join(', ')}</small></span></button></div>`;
  h+=`<div class="sh">Herramientas</div><div class="grp"><button class="row chev" data-act="plates" data-w="60"><span>Calculadora de discos<small>Qué discos poner por lado</small></span></button></div>`;
  if(DEMO)h+=`<div class="sh">Avisos y respaldo</div><div class="grp"><div class="row"><span class="small">En la app instalada, aquí eliges la hora de los avisos para preparar el día siguiente, y exportas o importas tus respaldos.</span></div></div>`;
@@ -1026,7 +1051,7 @@ function scrAjustes(){if(st.form)return scrForm();if(st.sub)return subAjustes();
  <div class="two"><select class="inp" id="avh" aria-label="Hora">${['2000','2030','2100','2130','2200'].map(v=>`<option value="${v}"${v===(LS.get('mt.avh','2100'))?' selected':''}>${v.slice(0,2)}:${v.slice(2)}</option>`).join('')}</select>${custom?`<button class="btn" data-act="icsshare">Agregar avisos</button>`:`<a class="btn" id="avl" href="${stc}" target="_blank" rel="noopener">Agregar avisos</a>`}</div>
  <p class="small" style="margin-top:8px">${custom?'La app arma el archivo con tu semana: guárdalo en Archivos y ábrelo para agregarlo al Calendario.':'Se abre el Calendario del iPhone: toca “Agregar todo”.'}</p></div>`;
  h+=`<div class="sh">Respaldo</div><div class="grp"><button class="row" data-act="export"><span>Exportar respaldo</span></button><label class="row" for="imp" style="cursor:pointer"><span>Importar respaldo</span></label></div><p class="ft">Tus registros se guardan solo en este teléfono y funcionan sin internet. ${isD(lb)?'Último respaldo: '+fmtD(lb)+'.':'Aún no haces un respaldo: exporta uno cada semana.'}</p>`}
- h+=`<p class="ft" style="text-align:center;margin-top:28px">Entreno 3.0</p>`;
+ h+=`<p class="ft" style="text-align:center;margin-top:28px">Entreno 3.1</p>`;
  return h}
 function subAjustes(){const s=st.sub;let h=`<button class="back" data-act="sub" data-s="${s.startsWith('rutina:')?'rutinas':''}">‹ ${s.startsWith('rutina:')?'Rutinas':'Ajustes'}</button>`;
  if(s==='rutinas'){h+=`<div class="lt">Rutinas</div><p class="lsub">Los cambios quedan guardados en ${esc(P.name)}.</p><div class="grp">${P.order.map(k=>`<button class="row chev" data-act="sub" data-s="rutina:${k}">${plate(k,'').replace('class="pl"','class="pl sm"')}<span>${esc(dayName(k))}<small>${D(k).ex.length} ejercicios${st.cfg.days&&st.cfg.days[k]?' · personalizada':''}</small></span></button>`).join('')}</div>`}
@@ -1142,7 +1167,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act],[da
  if(b.dataset.tab){const same=st.tab===b.dataset.tab;st.tab=b.dataset.tab;if(same)st.sub=null;LS.set('mt.tab',st.tab);render();window.scrollTo(0,0);return}
  const a=b.dataset.act,i=+b.dataset.i,j=+b.dataset.j,k=b.dataset.k;
  if(a==='noop')return;
- if(a==='fset'&&st.form){const f=st.form,fl=b.dataset.f;let v=b.dataset.v;if(fl==='days')v=+v;f[fl]=v;if(fl==='exp'&&!daysFor(v).includes(+f.days))f.days=v==='sabe'?4:3;f.err='';render();return}
+ if(a==='fset'&&st.form){const f=st.form,fl=b.dataset.f;let v=b.dataset.v;if(fl==='days')v=+v;f[fl]=v;if(fl==='exp'&&!f.split)f.split=v==='sabe'?'tp':'fb';if((fl==='exp'||fl==='split')&&SPLITS[f.split]&&!SPLITS[f.split].days.includes(+f.days))f.days=SPLITS[f.split].def;f.err='';render();return}
 if(a==='fsave'&&st.form){formSave();return}
 if(a==='fcancel'){st.form=null;render();window.scrollTo(0,0);return}
 if(a==='fdel'&&st.form){if(prevArm==='fdel')formDel();else{st.arm='fdel';render()}return}
