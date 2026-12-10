@@ -1,6 +1,6 @@
 // Guarda la app en el teléfono para que abra sin internet.
 // Al publicar una versión nueva, cambia V para que se descargue.
-const V = 'mt-v21';
+const V = 'mt-v22';
 const FONTS = 'mt-fonts';
 const V3D = 'mt-3d';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
@@ -31,8 +31,8 @@ self.addEventListener('fetch', e => {
       })).catch(() => caches.match('index.html')));
       return;
     }
-    if (u.pathname.endsWith('/three.module.min.js')) {
-      // El motor 3D se descarga la primera vez que abres un ejercicio en 3D y queda guardado.
+    if (u.pathname.endsWith('/three.module.min.js') || u.pathname.endsWith('/cuerpo.bin')) {
+      // El motor 3D y el cuerpo se descargan la primera vez que abres un ejercicio en 3D y quedan guardados.
       e.respondWith(caches.open(V3D).then(c => c.match(r).then(hit => hit || fetch(r).then(res => { if (res.ok) c.put(r, res.clone()); return res; }))));
       return;
     }

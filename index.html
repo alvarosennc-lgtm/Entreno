@@ -1182,7 +1182,7 @@ function v3Box(g){if(!g||!g.p)return'';let id=V3id.get(g);if(id==null){id=V3G.le
  <div class="v3c" data-v3c="${id}" hidden><button data-v3a="q" aria-pressed="true">3/4</button><button data-v3a="f">Frente</button><button data-v3a="s">Lado</button><button data-v3a="b">Espalda</button><button data-v3a="p" class="v3p">Pausa</button></div>`}
 function v3Scan(){document.querySelectorAll('.v3d:not([data-on])').forEach(el=>{el.dataset.on='1';const g=V3G[+el.dataset.v3];if(!g)return;
  let ok=false;try{const c=document.createElement('canvas');ok=!!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){}if(!ok)return;
- v3Load().then(T=>{if(el.isConnected)v3Mount(T,el,g)}).catch(()=>{})})}
+ Promise.all([v3Load(),v3Body().catch(()=>null)]).then(([T,B])=>{if(el.isConnected)v3Mount(T,el,g,B)}).catch(()=>{})})}
 // --- vectores simples ---
 const v3V=(x,y,z)=>({x,y,z}),v3a=(a,b)=>v3V(a.x+b.x,a.y+b.y,a.z+b.z),v3s=(a,b)=>v3V(a.x-b.x,a.y-b.y,a.z-b.z),v3m=(a,k)=>v3V(a.x*k,a.y*k,a.z*k),
  v3d=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z,v3c=(a,b)=>v3V(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x),v3l=a=>Math.hypot(a.x,a.y,a.z),
@@ -1201,7 +1201,62 @@ function v3Pose(J,bk){const P={};
  P.ER=rel(P.SR,J.S,J.E);P.WR=rel(P.SR,J.S,J.W);P.EL=rel(P.SL,J.S,J.E2||J.E);P.WL=rel(P.SL,J.S,J.W2||J.W);
  P.KR=rel(P.HR,J.H,J.K);P.AR=rel(P.HR,J.H,J.A);P.TR=rel(P.HR,J.H,J.T);P.KL=rel(P.HL,J.H,J.K2||J.K);P.AL=rel(P.HL,J.H,J.A2||J.A);P.TL=rel(P.HL,J.H,J.T2||J.T);
  P.asym=!!(J.E2||J.K2);return P}
-function v3Mount(T,el,g){
+const limbF=(P,a)=>P.f?v3V(1,0,0):v3m(v3V(-a.y,a.x,0),P.sg||1);
+// --- cuerpo humano con esqueleto (malla de Mixamo X Bot, convertida a cuerpo.bin) ---
+let V3B=null,V3BP=null;
+function v3Body(){if(V3B)return Promise.resolve(V3B);
+ if(!V3BP)V3BP=(typeof V3_BODY64==='string'?Promise.resolve(Uint8Array.from(atob(V3_BODY64),c=>c.charCodeAt(0)).buffer):fetch('./cuerpo.bin').then(r=>{if(!r.ok)throw new Error('cuerpo');return r.arrayBuffer()}))
+  .then(b=>(V3B=v3Parse(b))).catch(e=>{V3BP=null;throw e});return V3BP}
+function v3Parse(buf){const dv=new DataView(buf),hl=dv.getUint32(4,true),head=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,hl))),n=head.n,m=head.m,al=()=>{o+=(4-o%4)%4};let o=8+hl;al();
+ const pos=new Int16Array(buf,o,n*3);o+=n*6;al();const nor=new Int8Array(buf,o,n*4);o+=n*4;const si=new Uint8Array(buf,o,n*4);o+=n*4;const sw=new Uint8Array(buf,o,n*4);o+=n*4;
+ const reg=new Uint8Array(buf,o,n);o+=n;const str=new Uint8Array(buf,o,n);o+=n;const mat=new Uint8Array(buf,o,n);o+=n;al();const idx=n<65536?new Uint16Array(buf,o,m*3):new Uint32Array(buf,o,m*3);
+ const bi={};head.bones.forEach((b,i)=>bi[b.name]=i);return{head,pos,nor,si,sw,reg,str,mat,idx,bi}}
+function v3Skin(T,B,g,dark){const {head,pos,nor,si,sw,idx,reg,str,mat}=B,n=head.n,P=new Float32Array(n*3),Nn=new Float32Array(n*3),C=new Float32Array(n*3);
+ for(let i=0;i<n*3;i++){const k=i%3;P[i]=(pos[i]+32768)*head.sc[k]+head.mn[k]}for(let i=0;i<n;i++)for(let k=0;k<3;k++)Nn[i*3+k]=nor[i*4+k]/127;
+ const lin=h=>[(h>>16&255)/255,(h>>8&255)/255,(h&255)/255].map(x=>Math.pow(x,2.2)),st3=g.mc==='st',mus=g.mus||[];
+ const base=lin(dark?0x9aa2ae:0xc3c9d2),jt=lin(dark?0x5e6571:0x858d99),hp=lin(st3?0x3a78ff:0xff5424),hs=lin(st3?0x86aeff:0xffa07c);
+ const RW=head.regions.map(r=>{const m=mus.find(x=>x[0]===r);return m?m[1]:0});
+ for(let i=0;i<n;i++){const b=mat[i]?base:jt,w=RW[reg[i]]||0,s=w?str[i]/255*(w>=1?1:.85):0,h=w>=1?hp:hs;for(let k=0;k<3;k++)C[i*3+k]=b[k]+(h[k]-b[k])*s}
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(P,3));geo.setAttribute('normal',new T.BufferAttribute(Nn,3));geo.setAttribute('color',new T.BufferAttribute(C,3));
+ geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(Uint16Array.from(si),4));geo.setAttribute('skinWeight',new T.BufferAttribute(Float32Array.from(sw,x=>x/255),4));geo.setIndex(new T.BufferAttribute(idx,1));
+ const bones=head.bones.map(b=>{const o=new T.Bone();o.name=b.name;return o});
+ head.bones.forEach((b,i)=>{const p=b.parent>=0?head.bones[b.parent].pos:[0,0,0];bones[i].position.set(b.pos[0]-p[0],b.pos[1]-p[1],b.pos[2]-p[2]);if(b.parent>=0)bones[b.parent].add(bones[i])});
+ const palm={};['LeftHand','RightHand'].forEach(h=>{const e=head.ends[h],r=head.bones[B.bi[h]].pos,o=new T.Object3D();o.position.set((e[0]-r[0])*.55,(e[1]-r[1])*.55-.012,(e[2]-r[2])*.55);bones[B.bi[h]].add(o);palm[h]=o});
+ const mesh=new T.SkinnedMesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.46,metalness:.05}));mesh.frustumCulled=false;mesh.add(bones[0]);
+ const grp=new T.Group();const L=(a,b)=>Math.hypot(...[0,1,2].map(k=>head.bones[B.bi[a]].pos[k]-head.bones[B.bi[b]].pos[k]));const s=78/(L('LeftUpLeg','LeftLeg')+L('LeftLeg','LeftFoot'));
+ grp.scale.setScalar(s);grp.rotation.y=Math.PI/2;grp.add(mesh);grp.updateMatrixWorld(true);mesh.bind(new T.Skeleton(bones));
+ // proporciones como la figura de Entreno: tronco un poco más largo y brazo algo más largo
+ [['Spine1',1.3],['Spine2',1.3],['LeftForeArm',1.08],['RightForeArm',1.08]].forEach(([k,f])=>bones[B.bi[k]].position.multiplyScalar(f));
+ const rest=head.bones.map(b=>new T.Vector3(...b.pos)),childOf={Hips:'Spine',Spine:'Spine1',Spine1:'Spine2',Spine2:'Neck',Neck:'Head',LeftArm:'LeftForeArm',LeftForeArm:'LeftHand',RightArm:'RightForeArm',RightForeArm:'RightHand',LeftUpLeg:'LeftLeg',LeftLeg:'LeftFoot',RightUpLeg:'RightLeg',RightLeg:'RightFoot',LeftFoot:'LeftToeBase',RightFoot:'RightToeBase'};
+ const rdir=nm=>{const c=childOf[nm];const a=nm==='Head'?new T.Vector3(...head.ends.Head):rest[B.bi[c]];return a.clone().sub(rest[B.bi[nm]]).normalize()};
+ const RD={};Object.keys(childOf).concat(['Head']).forEach(k=>RD[k]=rdir(k));
+ const midUp=rest[B.bi.LeftUpLeg].clone().add(rest[B.bi.RightUpLeg]).multiplyScalar(.5).sub(rest[B.bi.Hips]);
+ const toM=v=>new T.Vector3(-v.z,v.y,v.x);const mA=new T.Matrix4(),mB=new T.Matrix4(),q=new T.Quaternion(),wq={};
+ const fr=(d,f)=>{const Y=d.clone().normalize();let Z=f.clone().sub(Y.clone().multiplyScalar(f.dot(Y)));if(Z.lengthSq()<1e-6)Z=Math.abs(Y.y)<.9?new T.Vector3(0,1,0).cross(Y):new T.Vector3(1,0,0).cross(Y);Z.normalize();const X=new T.Vector3().crossVectors(Y,Z);return new T.Matrix4().makeBasis(X,Y,Z)};
+ const aim=(nm,td,tf,rf)=>{const Fr=fr(RD[nm],rf||new T.Vector3(0,0,1)),Ft=fr(td,tf);const w=new T.Quaternion().setFromRotationMatrix(Ft.multiply(Fr.transpose()));wq[nm]=w;return w};
+ const setLocal=(nm,par)=>{const b=bones[B.bi[nm]],pw=par?wq[par]:new T.Quaternion();b.quaternion.copy(pw.clone().invert().multiply(wq[nm]))};
+ const keep=(nm,par)=>{wq[nm]=wq[par].clone();bones[B.bi[nm]].quaternion.identity()};
+ const blen=k=>bones[B.bi[k]].position.length()*s;
+ // brazo o pierna de dos huesos: llega al objetivo de Entreno con los largos del cuerpo, doblando hacia el codo o la rodilla de la figura
+ function ik(S0,Tg,l1,l2,pole,fb){let d=v3s(Tg,S0),dl=v3l(d);const n=dl>1e-6?v3m(d,1/dl):v3V(0,-1,0);dl=Math.max(Math.abs(l1-l2)+.5,Math.min(l1+l2-.05,dl));
+  const a=(l1*l1-l2*l2+dl*dl)/(2*dl),h=Math.sqrt(Math.max(0,l1*l1-a*a));let b=v3s(v3s(pole,S0),v3m(n,v3d(v3s(pole,S0),n)));if(v3l(b)<1e-3)b=v3s(fb,v3m(n,v3d(fb,n)));b=v3n(b);
+  const E=v3a(v3a(S0,v3m(n,a)),v3m(b,h)),W=v3a(E,v3m(v3n(v3s(v3a(S0,v3m(n,dl)),E)),l2));return[E,W]}
+ const wpos=k=>{const v=new T.Vector3();bones[B.bi[k]].getWorldPosition(v);return v3V(v.x,v.y,v.z)};
+ function pose(P){const u=toM(P.u),fw=toM(P.fw);aim('Hips',u,fw);['Spine','Spine1','Spine2'].forEach(k=>aim(k,u,fw));
+  const hd=toM(v3n(v3s(P.N,P.S)));aim('Neck',hd,fw);aim('Head',hd,fw);
+  setLocal('Hips');setLocal('Spine','Hips');setLocal('Spine1','Spine');setLocal('Spine2','Spine1');setLocal('Neck','Spine2');setLocal('Head','Neck');['Left','Right'].forEach(p=>keep(p+'Shoulder','Spine2'));
+  const Hm=toM(P.H).multiplyScalar(1/s),hp=Hm.sub(midUp.clone().applyQuaternion(wq.Hips));bones[0].position.copy(hp);grp.updateMatrixWorld(true);
+  const seg=(a,b)=>{const d=v3n(v3s(b,a));return[toM(d),toM(limbF(P,d))]};
+  [['Left',P.EL,P.WL,P.KL,P.AL,P.TL],['Right',P.ER,P.WR,P.KR,P.AR,P.TR]].forEach(([p,E,W,K,A,Tt])=>{
+   const S0=wpos(p+'Arm'),[e,w]=ik(S0,W,blen(p+'ForeArm'),blen(p+'Hand'),E,limbF(P,v3n(v3s(W,S0))));let [d,f]=seg(S0,e);aim(p+'Arm',d,f);[d,f]=seg(e,w);aim(p+'ForeArm',d,f);
+   setLocal(p+'Arm',p+'Shoulder');setLocal(p+'ForeArm',p+'Arm');keep(p+'Hand',p+'ForeArm');
+   const H0=wpos(p+'UpLeg'),[k,a]=ik(H0,A,blen(p+'Leg'),blen(p+'Foot'),K,limbF(P,v3n(v3s(A,H0))));[d,f]=seg(H0,k);aim(p+'UpLeg',d,f);[d,f]=seg(k,a);aim(p+'Leg',d,f);
+   const fd=v3n(v3s(Tt,A));aim(p+'Foot',toM(fd),P.f?new T.Vector3(0,1,0):toM(v3m(v3V(-fd.y,fd.x,0),P.sg||1)),new T.Vector3(0,1,0));
+   setLocal(p+'UpLeg','Hips');setLocal(p+'Leg',p+'UpLeg');setLocal(p+'Foot',p+'Leg');keep(p+'ToeBase',p+'Foot')});
+  grp.updateMatrixWorld(true);const w=o=>{const v=new T.Vector3();o.getWorldPosition(v);return v3V(v.x,v.y,v.z)};
+  return{...P,WR:w(palm.RightHand),WL:w(palm.LeftHand),AR:w(bones[B.bi.RightFoot]),AL:w(bones[B.bi.LeftFoot]),SK:w(bones[B.bi.Neck])}}
+ return{grp,pose,mesh}}
+function v3Mount(T,el,g,B){
  const dark=(getComputedStyle(document.documentElement).getPropertyValue('--fig')||'').trim().toLowerCase()==='#dfe3ea';
  const C=dark?{body:0x6f7887,mus:0x7f8897,p:0xff7a4d,pe:0x6a1d00,s:0xc9876a,st:0x6b9bff,ste:0x0b2a7a,eq:0x8a919c,pad:0x2c3036,floor:0x2c2e33}
   :{body:0x9aa3b0,mus:0xadb5c1,p:0xff6a3d,pe:0x7a2200,s:0xffa983,st:0x4c8dff,ste:0x0b2f8f,eq:0x7b8390,pad:0x3e444d,floor:0xd5d8de};
@@ -1223,7 +1278,6 @@ function v3Mount(T,el,g){
  const AX=v3V(1,0,0),AY=v3V(0,1,0),AZ=v3V(0,0,1);
  const frame=(a,f0)=>{const Y=v3n(a);let Z=v3s(f0,v3m(Y,v3d(f0,Y)));if(v3l(Z)<1e-3)Z=Math.abs(Y.y)<.9?v3c(AY,Y):v3c(AX,Y);Z=v3n(Z);return[v3c(Y,Z),Y,Z]};
  const ell=(mat,c,fr,rx,ry,rz)=>put(SPH,mat,c,fr[0],fr[1],fr[2],rx,ry,rz);
- function limbF(P,a){return P.f?v3V(1,0,0):v3m(v3V(-a.y,a.x,0),P.sg||1)}
  function bone(P,p,q,r0,r1,mat){const a=v3s(q,p),L=v3l(a),fr=frame(a,limbF(P,v3n(a)));ell(mat||mb,v3lr(p,q,.5),fr,(r0+r1)/2,L/2+r1*.6,(r0+r1)/2*.95);return{fr,L,a:v3n(a)}}
  function figure(P){const tf=frame(P.u,P.fw),[TX,TY,TZ]=tf,at=(f,of,os)=>v3a(v3a(v3a(P.H,v3m(P.u,v3l(v3s(P.S,P.H))*f)),v3m(TZ,of)),v3m(AZ,os));
   ell(mb,v3a(P.H,v3m(P.u,1.5)),tf,11.5,8.6,9);ell(mb,at(.4,0,0),tf,10,12.5,8);ell(mb,at(.74,.6,0),tf,13.2,12.6,9.4);
@@ -1251,9 +1305,9 @@ function v3Mount(T,el,g){
   else if(b==='pad')put(BOX,mpad,v3V(e.x+e.w/2,e.y-e.h/2,0),AX,AY,AZ,e.w,e.h,22);
   else if(b==='line'){const p=v3V(e.x1,e.y1,0),q=v3V(e.x2,e.y2,0),d=v3s(q,p),L=v3l(d);if(L<1)return;const fr=frame(d,AX);
    if(e.wall)put(BOX,meq,v3lr(p,q,.5),AX,AY,AZ,3,L,70);else put(CYL,meq,v3lr(p,q,.5),fr[0],fr[1],fr[2],(e.w||6)*.3,L,(e.w||6)*.3)}
-  else if(b==='bar')put(CYL,meq,v3V(e.x,e.y,0),AX,AZ,v3m(AY,-1),1.4,Math.max(64,(e.w||30)*2.4),1.4);
+  else if(b==='bar')put(CYL,meq,bar0?v3V(bar0.x,bar0.y,0):v3V(e.x,e.y,0),AX,AZ,v3m(AY,-1),1.4,Math.max(64,(e.w||30)*2.4),1.4);
   else if(b==='circ'){const m=put(TOR,meq,v3V(e.x,e.y,0),AX,AY,AZ,e.r,e.r,e.r*6)}
-  else if(b==='plate'){const at=e.at||'W',c0=at==='S'?v3a(v3s(P.S,v3m(P.u,1)),v3m(P.fw,-4)):P.WR,c=v3V(c0.x,c0.y,0),r=e.r||12;
+  else if(b==='plate'){const at=e.at||'W',c0=at==='S'?(P.SK?v3a(v3a(P.SK,v3m(P.u,-3)),v3m(P.fw,-6)):v3a(v3s(P.S,v3m(P.u,1)),v3m(P.fw,-4))):P.WR,c=v3V(c0.x,c0.y,0),r=e.r||12;
    put(CYL,meq,c,AX,AZ,v3m(AY,-1),1.2,104,1.2);[1,-1].forEach(s=>{put(CYL,mpad,v3a(c,v3m(AZ,40*s)),AX,AZ,v3m(AY,-1),r,4.5,r);put(CYL,meq,v3a(c,v3m(AZ,46*s)),AX,AZ,v3m(AY,-1),2.6,3,2.6)})}
   else if(b==='db'){const hs=e.at==='W2'?[P.WL]:hands(P),ax=hz(P),fr=frame(ax,AY);hs.forEach(h=>{put(CYL,meq,h,fr[0],fr[1],fr[2],1.2,12,1.2);[1,-1].forEach(s=>put(CYL,mpad,v3a(h,v3m(ax,6.5*s)),fr[0],fr[1],fr[2],4.6,5,4.6))})}
   else if(b==='grip'||b==='roll')hands(P).forEach(h=>ell(meq,h,[AX,AY,AZ],3.4,3.4,3.4));
@@ -1264,7 +1318,8 @@ function v3Mount(T,el,g){
    for(let i=1;i<=14;i++){const t=i/14,q=v3V((1-t)*(1-t)*a.x+2*(1-t)*t*cp.x+t*t*c.x,(1-t)*(1-t)*a.y+2*(1-t)*t*cp.y+t*t*c.y,(1-t)*(1-t)*a.z+2*(1-t)*t*cp.z+t*t*c.z),d=v3s(q,prev),L=v3l(d);if(L>.5){const fr=frame(d,AX);put(CYL,meq,v3lr(prev,q,.5),fr[0],fr[1],fr[2],.6,L,.6)}prev=q}}})}
  // pose y encuadre
  const Js=g.p.map(gPose),P0=v3Pose(Js[0],g.bk),P1=v3Pose(Js[Js.length-1],g.bk);
- const pts=[];[P0,P1].forEach(P=>{['H','S','N','SR','SL','ER','EL','WR','WL','KR','KL','AR','AL','TR','TL'].forEach(n=>P[n]&&pts.push(P[n]));pts.push(v3a(P.N,v3V(0,11,0)))});
+ let SK=null,bar0=null;if(B){try{SK=v3Skin(T,B,g,dark);sc.add(SK.grp);const q0=SK.pose(P0);bar0=v3lr(q0.WR,q0.WL,.5);bar0.y+=1.5}catch(e){SK=null}}
+ const pts=[];[P0,P1].forEach(P=>{['H','S','N','SR','SL','ER','EL','WR','WL','KR','KL','AR','AL','TR','TL'].forEach(n=>P[n]&&pts.push(P[n]));pts.push(v3a(P.N,v3V(0,22,0)))});
  (g.eq||[]).forEach(e=>{if(e.b==='bench'||e.b==='seat')pts.push(v3V(e.x,e.y,0),v3V(e.x+e.w,0,0));else if(e.b==='box')pts.push(v3V(e.x,e.h,0),v3V(e.x+e.w,0,0));else if(e.b==='line')pts.push(v3V(e.x1,e.y1,0),v3V(e.x2,e.y2,0));else if(e.b==='circ')pts.push(v3V(e.x-e.r,e.y-e.r,0),v3V(e.x+e.r,e.y+e.r,0));else if(e.b==='cable')pts.push(v3V(e.x,e.y,0))});
  pts.push(v3V(pts[0].x,0,0));const mn=v3V(Math.min(...pts.map(p=>p.x)),0,Math.min(...pts.map(p=>p.z),-16)),mxp=v3V(Math.max(...pts.map(p=>p.x)),Math.max(...pts.map(p=>p.y)),Math.max(...pts.map(p=>p.z),16));
  const ctr=v3lr(mn,mxp,.5),rad=Math.max(40,v3l(v3s(mxp,mn))/2);ctr.y=Math.max(ctr.y,rad*.35);
@@ -1291,7 +1346,7 @@ function v3Mount(T,el,g){
   if(anim){yaw+=(ty-yaw)*.16;pitch+=(tp-pitch)*.16;if(Math.abs(ty-yaw)<.002&&Math.abs(tp-pitch)<.002){yaw=ty;pitch=tp;anim=null}dirty=true}
   if(playing){const c=(now%3400)/3400,ez=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;tAnim=c<.38?ez(c/.38):c<.5?1:c<.88?1-ez((c-.5)/.38):0;dirty=true}
   if(!dirty)return;dirty=false;
-  const J=g.p.length>1?gLerpJ(Js[0],Js[Js.length-1],tAnim):Js[0],P=v3Pose(J,g.bk);k=0;figure(P);equip(P);for(let i=k;i<pool.length;i++)pool[i].visible=false;
+  const J=g.p.length>1?gLerpJ(Js[0],Js[Js.length-1],tAnim):Js[0],P=v3Pose(J,g.bk);k=0;if(SK)equip(SK.pose(P));else{figure(P);equip(P)}for(let i=k;i<pool.length;i++)pool[i].visible=false;
   const hx=(P.AR.x+P.AL.x+P.H.x)/3;shd.position.set(hx,.05,0);shd.scale.set(60,50,1);place();R.render(sc,cam)}
  requestAnimationFrame(draw)}
 
@@ -1971,7 +2026,7 @@ function scrAjustes(){if(st.form)return scrForm();if(st.sub)return subAjustes();
  h+=`<div class="grp"><button class="row chev" data-act="sub" data-s="perfiles"><span>${esc(P.name)}<small>${esc(subFor(P.rec))}</small></span></button></div>`;
  h+=`<div class="sh">Entrenamiento</div><div class="grp"><button class="row chev" data-act="sub" data-s="rutinas"><span>Rutinas</span></button><button class="row chev" data-act="sub" data-s="semana"><span>Semana<small>Qué sesión toca cada día</small></span></button><button class="row chev" data-act="sub" data-s="equipo"><span>Barra y discos<small>${nf(barW())} kg · ${avail().map(x=>nf(x,2)).join(', ')}</small></span></button><button class="row chev" data-act="plates" data-w="60"><span>Calculadora de discos</span></button></div>`;
  h+=`<div class="sh">App</div><div class="grp"><button class="row chev" data-act="sub" data-s="apariencia"><span>Apariencia</span></button><button class="row chev" data-act="sub" data-s="avisos"><span>Avisos para preparar el día</span></button><button class="row chev" data-act="sub" data-s="respaldo"><span>Respaldo${clRowSub()?'<small>'+clRowSub()+'</small>':''}</span></button><button class="row chev" data-act="appsheet"><span>Compartir la app</span></button></div>`;
- h+=`<p class="ft" style="text-align:center;margin-top:28px">Entreno 4.0</p>`;
+ h+=`<p class="ft" style="text-align:center;margin-top:28px">Entreno 4.1</p>`;
  return h}
 function ajPerfil(){let h='';
  h+=`<div class="grp">${profs().map(r=>`<button class="row" data-act="profile" data-k="${esc(r.id)}"${r.id===P.k?' aria-current="true"':''}><span>${esc(String(r.name||'').trim()||'Sin nombre')}<small>${esc(subFor(r))}</small></span>${r.id===P.k?'<span class="r" style="color:var(--blue);font-weight:600">En uso</span>':''}</button>`).join('')}<button class="row chev" data-act="fedit"><span>Editar mis datos<small>Peso, objetivo, tipo de entrenamiento y días</small></span></button><button class="row" data-act="fnew"><span style="color:var(--blue);font-weight:600">Crear otro perfil</span></button></div><p class="ft">Cada perfil tiene su plan, sus rutinas y sus registros por separado. ${clWhere()}</p>`;
