@@ -1,6 +1,6 @@
 // Guarda la app en el teléfono para que abra sin internet.
 // Al publicar una versión nueva, cambia V para que se descargue.
-const V = 'mt-v19';
+const V = 'mt-v20';
 const FONTS = 'mt-fonts';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
